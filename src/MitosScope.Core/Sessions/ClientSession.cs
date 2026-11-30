@@ -116,6 +116,15 @@ public sealed class ClientSession
     /// <summary>Live peak mass and last-match stats, fed by the game poll.</summary>
     public MatchTracker Matches { get; } = new();
 
+    /// <summary>The last life's pass XP until /v1/battlepass includes it.</summary>
+    public PendingPassExp PendingPassExp { get; } = new();
+
+    /// <summary>Pass XP of the current life so far (API v6: match_exp_base × exp_multiplier); 0 while dead.</summary>
+    public double LivePassExp => Matches.CurrentMatchExpBase * (BattlePass?.ExpMultiplier ?? 0);
+
+    /// <summary>Pass XP earned but not in <see cref="BattlePass"/>.season_exp yet: this life's and the last one's.</summary>
+    public double UncreditedPassExp => LivePassExp + PendingPassExp.Value;
+
     /// <summary>Raised on a background thread. Marshal to the UI thread before touching UI.</summary>
     public event Action<ClientSession, SessionChange>? Changed;
 
@@ -271,11 +280,17 @@ public sealed class ClientSession
             var r = await _api.GameAsync(Port, token, ct).ConfigureAwait(false);
             if (Handle(r, stop, ref unreachable))
             {
-                // Death (alive true -> false): coins and durability just changed, refresh them now.
-                if (Game?.Alive == true && !r.Value!.Alive)
-                    RequestLiveRefresh();
+                var died = Game?.Alive == true && !r.Value!.Alive;
                 Game = r.Value;
-                Raise(Matches.OnGame(r.Value!) ? SessionChange.Game | SessionChange.LastMatch : SessionChange.Game);
+                var lifeEnded = Matches.OnGame(r.Value!);
+                // The life's pass XP is kept as pending until /v1/battlepass includes it (recorded
+                // before the refresh below, so that answer can't be compared with no pending yet).
+                if (lifeEnded && Matches.Last is { } last && BattlePass is { } bp)
+                    PendingPassExp.OnLifeEnded(last.MatchExpBase * bp.ExpMultiplier, bp.SeasonExp, DateTimeOffset.Now);
+                // Death (alive true -> false): coins, durability and pass XP just changed, refresh them now.
+                if (died)
+                    RequestLiveRefresh();
+                Raise(lifeEnded ? SessionChange.Game | SessionChange.LastMatch : SessionChange.Game);
             }
         }
         while (!stop.Task.IsCompleted && await timer.WaitForNextTickAsync(ct).ConfigureAwait(false));
@@ -301,7 +316,11 @@ public sealed class ClientSession
             // Quests and battle pass: cached ~60 s before API v6, 1 s since (on older clients the
             // extra calls just return the same cached data).
             await FetchSectionAsync<List<Quest>>("quests", v => Quests = v, SessionChange.Quests, stop, token, ct);
-            await FetchSectionAsync<BattlePassInfo>("battlepass", v => BattlePass = v, SessionChange.BattlePass, stop, token, ct);
+            await FetchSectionAsync<BattlePassInfo>("battlepass", v =>
+            {
+                PendingPassExp.OnBattlePass(v.SeasonExp, DateTimeOffset.Now);
+                BattlePass = v;
+            }, SessionChange.BattlePass, stop, token, ct);
 
             if (!_noWallet
                 && await FetchSectionAsync<Wallet>("wallet", v => Wallet = v, SessionChange.Wallet, stop, token, ct) == 404)

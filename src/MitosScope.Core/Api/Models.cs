@@ -41,6 +41,11 @@ public sealed record GameState
 
     // Match counters: counted by the client since the last spawn; 0 outside a match and in replays.
     public double MatchExp { get; init; }
+    /// <summary>
+    /// API v6: match_exp without the player's double exp. Pass experience of this life =
+    /// MatchExpBase × <see cref="BattlePassInfo.ExpMultiplier"/>, added to season_exp when the life ends.
+    /// </summary>
+    public double MatchExpBase { get; init; }
     public long EatenPlayers { get; init; }
     public long EatenFood { get; init; }
     public double EatenFoodMass { get; init; }
@@ -303,12 +308,29 @@ public sealed record BattlePassInfo
     public long SeasonExp { get; init; }
     /// <summary>-1 (with next_level_exp 0) when the pass is finished.</summary>
     public long NextLevel { get; init; } = -1;
+    /// <summary>Cumulative season experience needed for <see cref="NextLevel"/> (like season_exp).</summary>
     public long NextLevelExp { get; init; }
+
+    // API v6 (0 / empty on older clients).
+    /// <summary>Experience where season_level started (0 before the first level).</summary>
+    public long LevelStartExp { get; init; }
+    public long MaxLevel { get; init; }
+    public long MaxExp { get; init; }
+    /// <summary>0-1 inside the current level; 1 when the pass is finished.</summary>
+    public double LevelProgress { get; init; }
+    /// <summary>0-1 for the whole pass (season_exp / max_exp).</summary>
+    public double TotalProgress { get; init; }
+    /// <summary>Pass experience per point of match_exp_base right now (premium and double exp included).</summary>
+    public double ExpMultiplier { get; init; }
+    public IReadOnlyList<BattlePassLevel> Levels { get; init; } = [];
 
     public bool IsFinished => NextLevel < 0;
 
     public bool IsPremium => string.Equals(Type, "premium", StringComparison.OrdinalIgnoreCase);
 }
+
+/// <summary>One level of the pass (/v1/battlepass "levels", API v6): the cumulative experience it needs.</summary>
+public sealed record BattlePassLevel(long Level, long Exp, bool Reached);
 
 public sealed record Quest
 {

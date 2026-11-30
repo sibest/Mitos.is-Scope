@@ -113,6 +113,14 @@
             <Setter Property="MinHeight" Value="4" />
             <Setter Property="Height" Value="4" />
         </Style>
+        <!-- Two stacked bars (Battle Pass): the back one ("projected") shows the XP not credited yet
+             in a lighter fill, the front one ("credited") only the fill, over the same track. -->
+        <Style Selector="ProgressBar.projected /template/ Border#PART_Indicator">
+            <Setter Property="Opacity" Value="0.4" />
+        </Style>
+        <Style Selector="ProgressBar.credited">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
         <StyleInclude Source="avares://MitosScope.App/Views/ItemStyles.axaml" />
     </Application.Styles>
 </Application>

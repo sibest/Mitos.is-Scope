@@ -26,14 +26,44 @@
                 <TextBlock Classes="label" Text="Expires" />
                 <TextBlock Grid.Column="1" Classes="value" Text="{Binding Tracker.Current.BattlePassExpiresText}" />
             </Grid>
-            <Grid ColumnDefinitions="Auto,*">
+            <!-- Clients before API v6: no levels / max_exp, so just the numbers. -->
+            <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding Tracker.Current.ShowPassPlainRows, FallbackValue=False}">
                 <TextBlock Classes="label" Text="Current level" />
                 <TextBlock Grid.Column="1" Classes="value" Text="{Binding Tracker.Current.CurrentLevelText}" />
             </Grid>
-            <Grid ColumnDefinitions="Auto,*">
+            <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding Tracker.Current.ShowPassPlainRows, FallbackValue=False}">
                 <TextBlock Classes="label" Text="Next level" />
                 <TextBlock Grid.Column="1" Classes="value" Text="{Binding Tracker.Current.NextLevelText}" />
             </Grid>
+
+            <!-- API v6: current level and whole pass bars. They include the pass XP of the life being
+                 played (lighter part of the bar) and move every second while alive. -->
+            <StackPanel Spacing="2" Margin="0,4,0,0" IsVisible="{Binding Tracker.Current.HasPassProgress, FallbackValue=False}">
+                <TextBlock FontSize="12">
+                    <Run Text="{Binding Tracker.Current.PassLevelText}" FontWeight="SemiBold" />
+                    <Run Text="   " />
+                    <Run Text="{Binding Tracker.Current.PassLevelExpText}" Foreground="#A0FFFFFF" />
+                </TextBlock>
+                <Grid>
+                    <ProgressBar Classes="projected" Minimum="0" Maximum="1" Value="{Binding Tracker.Current.PassLevelFraction, FallbackValue=0}" />
+                    <ProgressBar Classes="credited" Minimum="0" Maximum="1" Value="{Binding Tracker.Current.PassLevelCreditedFraction, FallbackValue=0}" />
+                </Grid>
+                <TextBlock Classes="muted" Text="{Binding Tracker.Current.PassNextText}"
+                           IsVisible="{Binding Tracker.Current.ShowPassNext, FallbackValue=False}" />
+
+                <TextBlock FontSize="12" Margin="0,6,0,0">
+                    <Run Text="{Binding Tracker.Current.PassTotalLabel}" FontWeight="SemiBold" />
+                    <Run Text="   " />
+                    <Run Text="{Binding Tracker.Current.PassTotalText}" Foreground="#A0FFFFFF" />
+                </TextBlock>
+                <Grid>
+                    <ProgressBar Classes="projected" Minimum="0" Maximum="1" Value="{Binding Tracker.Current.PassTotalFraction, FallbackValue=0}" />
+                    <ProgressBar Classes="credited" Minimum="0" Maximum="1" Value="{Binding Tracker.Current.PassTotalCreditedFraction, FallbackValue=0}" />
+                </Grid>
+
+                <TextBlock Classes="muted" Text="{Binding Tracker.Current.PassPendingText}" Margin="0,2,0,0"
+                           IsVisible="{Binding Tracker.Current.ShowPassPending, FallbackValue=False}" />
+            </StackPanel>
         </StackPanel>
     </StackPanel>
 </UserControl>
