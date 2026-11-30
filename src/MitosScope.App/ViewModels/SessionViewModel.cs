@@ -197,7 +197,7 @@ public partial class SessionViewModel : ViewModelBase
     private static readonly TimeSpan RepairStatusTime = TimeSpan.FromSeconds(3);
 
     /// <summary>
-    /// Repairs one item (parameter) or all the broken equipment (null). Spends coins (API v3, needs
+    /// Repairs one item (parameter) or all the damaged equipment (null). Spends coins (API v3, needs
     /// the shop permission). One repair at a time: every repair button is disabled while it runs.
     /// </summary>
     [RelayCommand]
@@ -214,7 +214,12 @@ public partial class SessionViewModel : ViewModelBase
         Show("Repairing…");
         var r = await Session.RepairAsync(item?.Item.Id, CancellationToken.None);
         Show(r.StatusCode is >= 200 and < 300
-            ? r.Value is { Spent: > 0 } v ? $"Repaired (-{v.Spent:N0} coins)" : "Repaired"
+            ? r.Value switch
+            {
+                { Spent: > 0 } v => $"Repaired (-{v.Spent:N0} coins)",
+                { NothingRepaired: true } => "Nothing to repair", // API v6: 200 with spent 0
+                _ => "Repaired",
+            }
             : RepairErrorText(r.StatusCode, r.Error));
 
         // On success the equipment refresh replaces the item (its button goes away) anyway.

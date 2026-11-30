@@ -248,7 +248,15 @@ public sealed record OwnedGem
 public sealed record GemTrainingBonus(long OwnedCount, long BonusPct, long TrainingCount);
 
 /// <summary>POST /v1/repair: the coins left and the coins actually taken.</summary>
-public sealed record RepairResult(long Coins, long Spent);
+/// <summary>
+/// POST /v1/repair. API v6: when nothing was repaired it's still 200, with spent 0 and either
+/// "repaired": false (one item that can't be repaired or isn't damaged) or "items": [] (all).
+/// </summary>
+public sealed record RepairResult(long Coins, long Spent, bool? Repaired = null, JsonElement? Items = null)
+{
+    public bool NothingRepaired => Spent <= 0
+        && (Repaired == false || Items is { ValueKind: JsonValueKind.Array } items && items.GetArrayLength() == 0);
+}
 
 /// <summary>/v1/achievements. Not polled for now (no panel uses it).</summary>
 public sealed record Achievement
