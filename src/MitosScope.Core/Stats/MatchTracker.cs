@@ -8,6 +8,8 @@ public sealed record LastMatch
     public DateTimeOffset StartedAt { get; init; }
     public DateTimeOffset EndedAt { get; init; }
     public TimeSpan Duration => EndedAt - StartedAt;
+    /// <summary>game.mode of the life (which pass its experience goes to).</summary>
+    public int Mode { get; init; }
     public double PeakMass { get; init; }
     public int? BestPosition { get; init; }   // 1-based
     public int Players { get; init; }
@@ -38,6 +40,9 @@ public sealed class MatchTracker
     /// <summary>Highest match_exp_base of the current life (API v6); 0 while dead / not playing.</summary>
     public double CurrentMatchExpBase { get { lock (_lock) return _current?.MatchExpBase ?? 0; } }
 
+    /// <summary>game.mode of the current life; -1 while dead / not playing.</summary>
+    public int CurrentMode { get { lock (_lock) return _current?.Mode ?? -1; } }
+
     public LastMatch? Last { get; private set; }
 
     /// <summary>Feed every /v1/game result. Returns true when a match just ended (<see cref="Last"/> changed).</summary>
@@ -48,6 +53,7 @@ public sealed class MatchTracker
             if (g.Alive && !g.Replay)
             {
                 _current ??= new LiveMatch { StartedAt = DateTimeOffset.Now };
+                _current.Mode = g.Mode;
                 _current.PeakMass = Math.Max(_current.PeakMass, g.Mass);
                 _current.Players = Math.Max(_current.Players, g.Players);
                 if (g.InGame && g.LeaderboardPosition >= 0) // 0-based in the API
@@ -70,6 +76,7 @@ public sealed class MatchTracker
             {
                 StartedAt = _current.StartedAt,
                 EndedAt = DateTimeOffset.Now,
+                Mode = _current.Mode,
                 PeakMass = _current.PeakMass,
                 BestPosition = _current.BestPosition,
                 Players = _current.Players,
@@ -87,6 +94,7 @@ public sealed class MatchTracker
     private sealed class LiveMatch
     {
         public DateTimeOffset StartedAt;
+        public int Mode;
         public double PeakMass;
         public int? BestPosition;
         public int Players;

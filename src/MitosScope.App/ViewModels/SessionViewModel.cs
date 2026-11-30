@@ -401,7 +401,7 @@ public partial class SessionViewModel : ViewModelBase
     public string PassExpText => BattlePass is not { ExpMultiplier: > 0 } b
         ? "—"
         : ShowsLastMatch
-            ? LastMatch is { } m ? $"{m.MatchExpBase * b.ExpMultiplier:N0}" : "—"
+            ? LastMatch is { } m ? $"{b.PassExpFor(m.Mode, m.MatchExpBase):N0}" : "—"
             : $"{Session.LivePassExp:N0}";
 
     /// <summary>Last finished match (MatchTracker); shown by the Match panel while dead.</summary>

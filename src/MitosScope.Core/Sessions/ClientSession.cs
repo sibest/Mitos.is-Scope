@@ -119,8 +119,11 @@ public sealed class ClientSession
     /// <summary>The last life's pass XP until /v1/battlepass includes it.</summary>
     public PendingPassExp PendingPassExp { get; } = new();
 
-    /// <summary>Pass XP of the current life so far (API v6: match_exp_base × exp_multiplier); 0 while dead.</summary>
-    public double LivePassExp => Matches.CurrentMatchExpBase * (BattlePass?.ExpMultiplier ?? 0);
+    /// <summary>
+    /// Pass XP of the current life so far (API v6: match_exp_base × exp_multiplier), 0 while dead and in
+    /// modes whose experience goes to another game's pass (exp_modes).
+    /// </summary>
+    public double LivePassExp => BattlePass?.PassExpFor(Matches.CurrentMode, Matches.CurrentMatchExpBase) ?? 0;
 
     /// <summary>Pass XP earned but not in <see cref="BattlePass"/>.season_exp yet: this life's and the last one's.</summary>
     public double UncreditedPassExp => LivePassExp + PendingPassExp.Value;
@@ -286,7 +289,7 @@ public sealed class ClientSession
                 // The life's pass XP is kept as pending until /v1/battlepass includes it (recorded
                 // before the refresh below, so that answer can't be compared with no pending yet).
                 if (lifeEnded && Matches.Last is { } last && BattlePass is { } bp)
-                    PendingPassExp.OnLifeEnded(last.MatchExpBase * bp.ExpMultiplier, bp.SeasonExp, DateTimeOffset.Now);
+                    PendingPassExp.OnLifeEnded(bp.PassExpFor(last.Mode, last.MatchExpBase), bp.SeasonExp, DateTimeOffset.Now);
                 // Death (alive true -> false): coins, durability and pass XP just changed, refresh them now.
                 if (died)
                     RequestLiveRefresh();

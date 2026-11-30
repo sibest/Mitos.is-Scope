@@ -328,8 +328,19 @@ public sealed record BattlePassInfo
     public double LevelProgress { get; init; }
     /// <summary>0-1 for the whole pass (season_exp / max_exp).</summary>
     public double TotalProgress { get; init; }
-    /// <summary>Pass experience per point of match_exp_base right now (premium and double exp included).</summary>
+    /// <summary>Pass experience per point of match_exp_base right now (premium and double exp included; 0 for guests).</summary>
     public double ExpMultiplier { get; init; }
+    /// <summary>
+    /// Game modes (game.mode) whose experience goes to this pass, as the game server credits it.
+    /// Null on servers that don't send it: then every mode is counted.
+    /// </summary>
+    public IReadOnlyList<int>? ExpModes { get; init; }
+
+    /// <summary>Whether a life played in <paramref name="mode"/> gives experience to this pass.</summary>
+    public bool CountsMode(int mode) => ExpModes is not { } modes || modes.Contains(mode);
+
+    /// <summary>Pass experience of a life: match_exp_base × multiplier, 0 when its mode doesn't feed this pass.</summary>
+    public double PassExpFor(int mode, double matchExpBase) => CountsMode(mode) ? matchExpBase * ExpMultiplier : 0;
     public IReadOnlyList<BattlePassLevel> Levels { get; init; } = [];
 
     public bool IsFinished => NextLevel < 0;
