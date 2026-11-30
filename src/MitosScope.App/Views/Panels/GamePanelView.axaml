@@ -50,6 +50,11 @@
                 <TextBlock Classes="label" Text="{Binding Tracker.Current.MatchExpLabel}" />
                 <TextBlock Grid.Column="1" Classes="value" Text="{Binding Tracker.Current.MatchExpText}" />
             </Grid>
+            <!-- API v6: battle pass XP of this life (match_exp_base × exp_multiplier). -->
+            <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding Tracker.Current.ShowPassExp, FallbackValue=False}">
+                <TextBlock Classes="label" Text="{Binding Tracker.Current.PassExpLabel}" />
+                <TextBlock Grid.Column="1" Classes="value" Text="{Binding Tracker.Current.PassExpText}" />
+            </Grid>
             <Grid ColumnDefinitions="Auto,*">
                 <TextBlock Classes="label" Text="{Binding Tracker.Current.EatenPlayersLabel}" />
                 <TextBlock Grid.Column="1" Classes="value" Text="{Binding Tracker.Current.EatenPlayersText}" />

@@ -197,7 +197,7 @@ public partial class SessionViewModel : ViewModelBase
     private static readonly TimeSpan RepairStatusTime = TimeSpan.FromSeconds(3);
 
     /// <summary>
-    /// Repairs one item (parameter) or all the broken equipment (null). Spends coins (API v3, needs
+    /// Repairs one item (parameter) or all the damaged equipment (null). Spends coins (API v3, needs
     /// the shop permission). One repair at a time: every repair button is disabled while it runs.
     /// </summary>
     [RelayCommand]
@@ -214,7 +214,12 @@ public partial class SessionViewModel : ViewModelBase
         Show("Repairing…");
         var r = await Session.RepairAsync(item?.Item.Id, CancellationToken.None);
         Show(r.StatusCode is >= 200 and < 300
-            ? r.Value is { Spent: > 0 } v ? $"Repaired (-{v.Spent:N0} coins)" : "Repaired"
+            ? r.Value switch
+            {
+                { Spent: > 0 } v => $"Repaired (-{v.Spent:N0} coins)",
+                { NothingRepaired: true } => "Nothing to repair", // API v6: 200 with spent 0
+                _ => "Repaired",
+            }
             : RepairErrorText(r.StatusCode, r.Error));
 
         // On success the equipment refresh replaces the item (its button goes away) anyway.
@@ -330,6 +335,75 @@ public partial class SessionViewModel : ViewModelBase
         var b => $"Level {b.NextLevel:N0} · {b.NextLevelExp:N0} XP",
     };
 
+    // ---- battle pass progress (API v6), live: includes the pass XP not credited yet ----
+
+    /// <summary>
+    /// The pass plus the uncredited XP (this life's and the last one's until the game adds it).
+    /// Recomputed on every game tick, so the bars move while playing. Null before the first answer.
+    /// </summary>
+    public BattlePassProgress? PassProgress { get; private set; }
+
+    /// <summary>The client sends levels and max_exp (API v6): the card shows bars instead of the plain rows.</summary>
+    public bool HasPassProgress => PassProgress is { MaxExp: > 0 };
+    public bool ShowPassPlainRows => HasBattlePass && !HasPassProgress;
+
+    /// <summary>"Level 35", or "Level 100 · Completed".</summary>
+    public string PassLevelText => PassProgress is { } p
+        ? p.IsFinished ? $"Level {p.Level:N0} · Completed" : $"Level {p.Level:N0}"
+        : "—";
+
+    /// <summary>"5,200 / 12,000 XP" inside the current level; empty when the pass is finished.</summary>
+    public string PassLevelExpText => PassProgress is { IsFinished: false } p ? $"{p.LevelExp:N0} / {p.LevelSize:N0} XP" : "";
+
+    public double PassLevelFraction => PassProgress?.LevelFraction ?? 0;
+    public double PassLevelCreditedFraction => PassProgress?.CreditedLevelFraction ?? 0;
+
+    /// <summary>"Next: Level 40 · 6,800 XP to go".</summary>
+    public string PassNextText => PassProgress is { IsFinished: false } p
+        ? $"Next: Level {p.NextLevel:N0} · {p.NextLevelExp - p.Exp:N0} XP to go"
+        : "";
+    public bool ShowPassNext => PassNextText.Length > 0;
+
+    /// <summary>"Pass · 35 of 100 levels".</summary>
+    public string PassTotalLabel => PassProgress is { MaxLevel: > 0 } p ? $"Pass · {p.Level:N0} of {p.MaxLevel:N0} levels" : "Pass";
+
+    /// <summary>"41,200 / 250,000 XP (16%)".</summary>
+    public string PassTotalText => PassProgress is { MaxExp: > 0 } p ? $"{p.Exp:N0} / {p.MaxExp:N0} XP ({p.TotalFraction:P0})" : "";
+
+    public double PassTotalFraction => PassProgress?.TotalFraction ?? 0;
+    public double PassTotalCreditedFraction => PassProgress?.CreditedTotalFraction ?? 0;
+
+    /// <summary>"+618 XP this life" while alive, "+618 XP being added…" right after a death.</summary>
+    public string PassPendingText => PassProgress is { Extra: > 0 } p
+        ? Game?.Alive == true ? $"+{p.Extra:N0} XP this life" : $"+{p.Extra:N0} XP being added…"
+        : "";
+    public bool ShowPassPending => PassPendingText.Length > 0;
+
+    private void RefreshPassProgress()
+    {
+        PassProgress = BattlePass is { } b ? BattlePassProgress.From(b, Session.UncreditedPassExp) : null;
+        foreach (var name in (string[])[nameof(PassProgress), nameof(HasPassProgress), nameof(ShowPassPlainRows),
+                     nameof(PassLevelText), nameof(PassLevelExpText), nameof(PassLevelFraction), nameof(PassLevelCreditedFraction),
+                     nameof(PassNextText), nameof(ShowPassNext), nameof(PassTotalLabel), nameof(PassTotalText),
+                     nameof(PassTotalFraction), nameof(PassTotalCreditedFraction), nameof(PassPendingText), nameof(ShowPassPending),
+                     nameof(ShowPassExp), nameof(PassExpLabel), nameof(PassExpText)])
+            OnPropertyChanged(name);
+    }
+
+    // ---- Match panel: pass XP of this life / the last match ----
+
+    /// <summary>Only when the client sends the multiplier (API v6).</summary>
+    public bool ShowPassExp => BattlePass is { ExpMultiplier: > 0 };
+
+    public string PassExpLabel => ShowsLastMatch ? "Last match pass XP" : "Pass XP";
+
+    /// <summary>match_exp_base × exp_multiplier (the last match uses the current multiplier).</summary>
+    public string PassExpText => BattlePass is not { ExpMultiplier: > 0 } b
+        ? "—"
+        : ShowsLastMatch
+            ? LastMatch is { } m ? $"{m.MatchExpBase * b.ExpMultiplier:N0}" : "—"
+            : $"{Session.LivePassExp:N0}";
+
     /// <summary>Last finished match (MatchTracker); shown by the Match panel while dead.</summary>
     [ObservableProperty] public partial LastMatch? LastMatch { get; private set; }
 
@@ -357,6 +431,7 @@ public partial class SessionViewModel : ViewModelBase
             OnPropertyChanged(nameof(RoomTypeText));
             OnPropertyChanged(nameof(HasModeTitle));
             NotifyMatchRows();
+            RefreshPassProgress(); // live pass XP
         }
         if (change.HasFlag(SessionChange.Account))
         {
@@ -400,11 +475,13 @@ public partial class SessionViewModel : ViewModelBase
             OnPropertyChanged(nameof(BattlePassExpiresText));
             OnPropertyChanged(nameof(CurrentLevelText));
             OnPropertyChanged(nameof(NextLevelText));
+            RefreshPassProgress();
         }
         if (change.HasFlag(SessionChange.LastMatch) && !change.HasFlag(SessionChange.Game))
         {
             LastMatch = Session.Matches.Last;
             NotifyMatchRows();
+            RefreshPassProgress();
         }
     }
 }

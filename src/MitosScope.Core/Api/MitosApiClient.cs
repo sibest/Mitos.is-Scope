@@ -77,7 +77,7 @@ public sealed class MitosApiClient : IDisposable
         SendAsync<JsonElement>(port, HttpMethod.Post, "/v1/gemtraining",
             gemId is { } id ? (object)new { slot, gem = id } : new { slot, remove = true }, token, DefaultTimeout, ct);
 
-    /// <summary>Repairs one equipped item, or all the broken equipment when <paramref name="itemId"/> is null. Spends coins.</summary>
+    /// <summary>Repairs one item, or (itemId null) the damaged equipped items and the broken ones in the inventory. Spends coins.</summary>
     public Task<ApiResult<RepairResult>> RepairAsync(int port, long? itemId, string token, CancellationToken ct) =>
         SendAsync<RepairResult>(port, HttpMethod.Post, "/v1/repair",
             itemId is { } id ? (object)new { item = id } : new { all = true }, token, DefaultTimeout, ct);

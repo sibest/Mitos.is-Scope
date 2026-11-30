@@ -12,6 +12,8 @@ public sealed record LastMatch
     public int? BestPosition { get; init; }   // 1-based
     public int Players { get; init; }
     public double MatchExp { get; init; }
+    /// <summary>API v6: match_exp_base of the life (pass XP = this × the battle pass exp_multiplier).</summary>
+    public double MatchExpBase { get; init; }
     public long EatenPlayers { get; init; }
     public long EatenFood { get; init; }
     public double EatenFoodMass { get; init; }
@@ -33,6 +35,9 @@ public sealed class MatchTracker
     /// <summary>When the current life started; null while dead / not playing.</summary>
     public DateTimeOffset? CurrentStartedAt { get { lock (_lock) return _current?.StartedAt; } }
 
+    /// <summary>Highest match_exp_base of the current life (API v6); 0 while dead / not playing.</summary>
+    public double CurrentMatchExpBase { get { lock (_lock) return _current?.MatchExpBase ?? 0; } }
+
     public LastMatch? Last { get; private set; }
 
     /// <summary>Feed every /v1/game result. Returns true when a match just ended (<see cref="Last"/> changed).</summary>
@@ -51,6 +56,7 @@ public sealed class MatchTracker
                 // The API's match counters only grow during a life and drop to 0 once the player
                 // stops playing, so keep the highest value seen: that's the life's total.
                 _current.MatchExp = Math.Max(_current.MatchExp, g.MatchExp);
+                _current.MatchExpBase = Math.Max(_current.MatchExpBase, g.MatchExpBase);
                 _current.EatenPlayers = Math.Max(_current.EatenPlayers, g.EatenPlayers);
                 _current.EatenFood = Math.Max(_current.EatenFood, g.EatenFood);
                 _current.EatenFoodMass = Math.Max(_current.EatenFoodMass, g.EatenFoodMass);
@@ -68,6 +74,7 @@ public sealed class MatchTracker
                 BestPosition = _current.BestPosition,
                 Players = _current.Players,
                 MatchExp = _current.MatchExp,
+                MatchExpBase = _current.MatchExpBase,
                 EatenPlayers = _current.EatenPlayers,
                 EatenFood = _current.EatenFood,
                 EatenFoodMass = _current.EatenFoodMass,
@@ -84,6 +91,7 @@ public sealed class MatchTracker
         public int? BestPosition;
         public int Players;
         public double MatchExp;
+        public double MatchExpBase;
         public long EatenPlayers;
         public long EatenFood;
         public double EatenFoodMass;
