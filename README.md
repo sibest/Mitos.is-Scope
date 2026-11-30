@@ -8,9 +8,9 @@ Created by **Chains** ([SwapChains](https://github.com/SwapChains)).
 
 ## Features
 
-- **Live match data** (refreshed every second): mass and peak mass, cells, leaderboard position, match XP, players and food eaten, plus how long you've been alive.
+- **Live match data** (refreshed every second): mass and peak mass, cells, leaderboard position, match XP and battle pass XP, players and food eaten, plus how long you've been alive.
 - **Last match summary**: when you die, the Match panel switches to your previous match's highest mass, best position, XP and totals.
-- **Account data** (refreshed every 60 s): level, coins, rating, guild, quests, battle pass, equipment durability and all-time stats.
+- **Account data**: quests, battle pass, coins and equipment durability every 15 s and on each death; level, rating, guild and all-time stats every 60 s.
 - **Several accounts at once**: connects to up to 20 open clients, and the panels follow the game window you focus.
 - **Free layout**: each panel is its own window that you can move, resize, turn off, or set to show only in the menu or only during a match.
 - **Follows the game window**: in windowed mode the panels move with the game window when you drag it, and never leave the screen.
@@ -26,11 +26,11 @@ Created by **Chains** ([SwapChains](https://github.com/SwapChains)).
 | Panel | Shows | Refresh |
 |---|---|---|
 | **MitosScope** | Connected game clients and their connection status | Live |
-| **Match** | Alive, room, type, mode, mass (current / peak), cells, leaderboard, match XP, players eaten, food eaten. Shows the last match while dead. | Every 1 s |
+| **Match** | Alive, room, type, mode, mass (current / peak), cells, leaderboard, match XP, battle pass XP of the life, players eaten, food eaten. Shows the last match while dead. | Every 1 s |
 | **Account** | Level and XP, coins, rating (MMR and rank), guild, server | Every 60 s |
-| **Quests** | Open quests with progress and reward | Every 60 s |
-| **Battle Pass** | Tier and expiry (premium only), type, current level and XP, next level | Every 60 s |
-| **Equipment** | Equipped items with durability; repair one or all with coins, click an icon to unequip | Every 15 s and on death |
+| **Quests** | Open quests with progress and reward | Every 15 s and on death |
+| **Battle Pass** | Tier and expiry (premium only), type, progress bars for the current level and the whole pass, live with the XP of the life being played | Every 15 s and on death, live while playing |
+| **Equipment** | Equipped items with durability; repair one or all with coins ("Nothing to repair" when there's nothing), click an icon to unequip | Every 15 s and on death |
 | **All Time Stats** | Time played, max score, kills, splits, ranked wins / losses | Every 60 s |
 | **Shop** | Click to open the shop window: categories, items with attributes, description and price, search in every category, buy (several packs at once for consumables), and the **Build tool** | When opened |
 | **Inventory** | Click to open the inventory window: every owned item by category with its attributes, search, equip / unequip, and the **Item sets** tab (create, rename, edit, reorder, delete, equip in one click). Equipment can't change while alive in a match. | When opened |
