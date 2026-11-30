@@ -16,7 +16,7 @@ namespace MitosScope.App.ViewModels;
 /// "Train in slot N" / "Remove from slot N" (POST /v1/gemtraining, needs the shop permission;
 /// slot 1 equips the gem, so not while alive in a match).
 ///
-/// The data comes from the displayed session (/v1/gemtraining is polled every 15 s, never cached),
+/// The data comes from the displayed session (/v1/gemtraining is polled every 15 s, cached 1 s),
 /// and is re-read when the window opens. Use on the UI thread.
 /// </summary>
 public partial class GemTrainingViewModel : PopupViewModel

@@ -69,7 +69,7 @@ public sealed partial class InventoryItemViewModel(InventoryItem item) : Observa
     };
 
     /// <summary>
-    /// Sets the equipped state from the equipped slots (/v1/equipment, never cached), or from the
+    /// Sets the equipped state from the equipped slots (/v1/equipment, cached 1 s), or from the
     /// inventory's own flags when the slots aren't known.
     /// </summary>
     public void ApplyEquipped(IReadOnlyDictionary<long, int>? equippedSlots)

@@ -24,7 +24,7 @@ namespace MitosScope.App.ViewModels;
 /// sends one POST /v1/equip per item that isn't equipped yet, each in the slot it must go in.
 ///
 /// /v1/inventory is cached ~60 s by the server, so the equipped marks come from the displayed
-/// session's equipment (/v1/equipment, never cached, also updated by every equip answer).
+/// session's equipment (/v1/equipment, cached 1 s, also updated by every equip answer).
 /// </summary>
 public partial class InventoryViewModel : PopupViewModel
 {

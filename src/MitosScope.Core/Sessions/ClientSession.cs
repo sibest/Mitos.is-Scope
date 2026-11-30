@@ -41,14 +41,15 @@ public enum SessionChange
 
 /// <summary>
 /// One logged-in game client (one slot/port): authenticates, then polls /v1/game every second,
-/// the uncached wallet and equipment every 15 s and on each death, the cached account sections every 60 s,
+/// quests, battle pass, wallet, equipment and gem training (cached 1 s, API v6) every 15 s and on each
+/// death, account and profile (cached ~60 s) every 60 s,
 /// re-authenticating on 401. <see cref="RunAsync"/> ends when the client goes away.
 /// </summary>
 public sealed class ClientSession
 {
     public static readonly TimeSpan GameInterval = TimeSpan.FromSeconds(1);
     public static readonly TimeSpan SectionInterval = TimeSpan.FromSeconds(60);
-    /// <summary>/v1/wallet and /v1/equipment aren't cached by the server (API v3), so they can be fresher.</summary>
+    /// <summary>Sections the server caches only 1 s (API v6), so they can be fresher.</summary>
     public static readonly TimeSpan LiveSectionInterval = TimeSpan.FromSeconds(15);
     private static readonly TimeSpan AuthPollInterval = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan WatchInterval = TimeSpan.FromSeconds(5);
@@ -287,9 +288,7 @@ public sealed class ClientSession
         {
             // Sequential on purpose: each one can take up to 20 s on the server side.
             await FetchSectionAsync<AccountInfo>("account", v => Account = v, SessionChange.Account, stop, token, ct);
-            await FetchSectionAsync<List<Quest>>("quests", v => Quests = v, SessionChange.Quests, stop, token, ct);
             await FetchSectionAsync<ProfileStats>("profile", v => Profile = v, SessionChange.Profile, stop, token, ct);
-            await FetchSectionAsync<BattlePassInfo>("battlepass", v => BattlePass = v, SessionChange.BattlePass, stop, token, ct);
 
             await Task.Delay(SectionInterval, ct).ConfigureAwait(false);
         }
@@ -299,6 +298,11 @@ public sealed class ClientSession
     {
         while (!stop.Task.IsCompleted)
         {
+            // Quests and battle pass: cached ~60 s before API v6, 1 s since (on older clients the
+            // extra calls just return the same cached data).
+            await FetchSectionAsync<List<Quest>>("quests", v => Quests = v, SessionChange.Quests, stop, token, ct);
+            await FetchSectionAsync<BattlePassInfo>("battlepass", v => BattlePass = v, SessionChange.BattlePass, stop, token, ct);
+
             if (!_noWallet
                 && await FetchSectionAsync<Wallet>("wallet", v => Wallet = v, SessionChange.Wallet, stop, token, ct) == 404)
                 _noWallet = true;
@@ -311,9 +315,8 @@ public sealed class ClientSession
                 && await FetchSectionAsync<GemTraining>("gemtraining", v => GemTraining = v, SessionChange.GemTraining, stop, token, ct) == 404)
                 _noGemTraining = true;
 
-            if (_noWallet && _noEquipment && _noGemTraining)
-                return;
-            // Every 15 s, or right away when the player dies (RequestLiveRefresh).
+            // Every 15 s, or right away when the player dies (RequestLiveRefresh): the pass experience
+            // of the life is added to season_exp when it ends, and coins/durability change too.
             await _liveRefresh.WaitAsync(LiveSectionInterval, ct).ConfigureAwait(false);
         }
     }
@@ -383,7 +386,7 @@ public sealed class ClientSession
     /// <summary>
     /// Every item the account owns (/v1/inventory), for the inventory window. Not polled. The server
     /// caches it ~60 s, so right after a change its <c>equipped</c> flags can be stale: prefer
-    /// <see cref="Equipment"/> (never cached) for what is equipped.
+    /// <see cref="Equipment"/> (cached 1 s) for what is equipped.
     /// </summary>
     public Task<ApiResult<SectionResponse<List<InventoryItem>>>> GetInventoryAsync(CancellationToken ct) =>
         OnDemandCallAsync((token, c) => _api.SectionAsync<List<InventoryItem>>(Port, "inventory", token, c), ct);

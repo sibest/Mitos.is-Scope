@@ -114,7 +114,7 @@ public sealed record InventoryItem
     public int Slot { get; init; } = -1;
 }
 
-/// <summary>/v1/wallet (API v3). Not cached by the server, unlike the coins in /v1/account.</summary>
+/// <summary>/v1/wallet (API v3). Cached only 1 s by the server (API v6), unlike the coins in /v1/account.</summary>
 public sealed record Wallet
 {
     public long Coins { get; init; }
@@ -122,7 +122,7 @@ public sealed record Wallet
     public long Energy { get; init; }
 }
 
-/// <summary>One equipped slot from /v1/equipment (API v3). Not cached by the server.</summary>
+/// <summary>One equipped slot from /v1/equipment (API v3). Cached only 1 s by the server (API v6).</summary>
 public sealed record EquipmentSlot
 {
     public int Slot { get; init; } = -1;

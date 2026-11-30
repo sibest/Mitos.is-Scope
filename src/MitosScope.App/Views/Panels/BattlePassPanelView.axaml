@@ -3,7 +3,7 @@
              xmlns:panels="using:MitosScope.App.ViewModels.Panels"
              x:Class="MitosScope.App.Views.Panels.BattlePassPanelView"
              x:DataType="panels:BattlePassPanelViewModel">
-    <!-- /v1/battlepass, polled with the other account sections (every 60 s). -->
+    <!-- /v1/battlepass, polled every 15 s and on each death (cached 1 s, API v6). -->
     <StackPanel Spacing="4">
         <TextBlock Classes="title" Text="Battle Pass" />
 
